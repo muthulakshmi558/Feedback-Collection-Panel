@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="mb-4">💬 Feedback Collection Panel</h2>
+
+<!-- Feedback Form -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form id="feedbackForm">
+      <div class="mb-3">
+        <label for="name" class="form-label">Your Name</label>
+        <input type="text" id="name" class="form-control" required>
+      </div>
+      <div class="mb-3">
+        <label for="message" class="form-label">Your Feedback</label>
+        <textarea id="message" class="form-control" rows="3" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit Feedback</button>
+    </form>
+  </div>
+</div>
+
+<!-- Alerts -->
+<div id="alertBox"></div>
+
+<!-- Feedback List -->
+<h4>Previous Feedbacks</h4>
+<ul class="list-group" id="feedbackList"></ul>
+
+<script>
+async function loadFeedbacks() {
+  const res = await fetch("/api/feedbacks");
+  const data = await res.json();
+  const list = document.getElementById("feedbackList");
+  list.innerHTML = "";
+  data.forEach(fb => {
+    list.innerHTML += `
+      <li class="list-group-item">
+        <strong>${fb.name}:</strong> ${fb.message}
+      </li>`;
+  });
+}
+
+document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = document.getElementById("name").value;
+  const message = document.getElementById("message").value;
+
+  const res = await fetch("/api/feedback", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ name, message })
+  });
+
+  const data = await res.json();
+  const alertBox = document.getElementById("alertBox");
+  alertBox.innerHTML = `
+    <div class="alert alert-${data.success ? "success" : "danger"} mt-3">
+      ${data.message}
+    </div>`;
+
+  if (data.success) {
+    document.getElementById("feedbackForm").reset();
+    loadFeedbacks();
+  }
+});
+
+// Load feedbacks on page load
+loadFeedbacks();
+</script>
+{% endblock %}
